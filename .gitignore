@@ -16,3 +16,9 @@ __pycache__/
 *.lst
 *.bat
 card*.txt
+pin*.txt
+server/
+patches.json
+spicetools*.json
+*.orig
+*.bak

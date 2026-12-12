@@ -1,0 +1,95 @@
+# SOUND VOLTEX EXCEED GEAR on Linux
+
+By GonzoMod. Same idea as the [VIVID WAVE fixes](../README.md) one folder up, adapted to EXCEED GEAR:
+clean audio, working knobs, automatic card login, English menus, no select timer.
+
+**This contains no game data, no Windows DLLs and no download links for either.** You need your own legally
+obtained game data. Not affiliated with Konami, spice2x, Asphyxia or Wine.
+
+Tested on **one** machine and one version of the game (normal cabinet, spec F): Nobara, KDE Plasma (Wayland),
+NVIDIA, PipeWire 1.6, Wine 11.22 Staging, DXVK, spice2x 2026-11-20.
+
+## Setup
+
+1. Clone the whole repo. Put your game data with [spice2x](https://github.com/spice2x/spice2x.github.io) into
+   `exceed-gear/contents/`. If you move this folder elsewhere, take `../tools/` along as `tools/`.
+2. Build `exceed-gear/prefix/` as in the [VIVID WAVE setup](../README.md#setup), including its Windows DLLs.
+   Copying a working VIVID WAVE prefix is fine.
+3. Apply the two extra fixes below: [nvcuda / nvcuvid](#game-does-not-start-nvcuda--nvcuvid) and
+   [resampledmo](#no-sound-log-full-of-expect-failed).
+4. `./config.sh` to bind the controls, `./launch.sh` to play. Options are listed at the top of `launch.sh`.
+5. First start: the game wants its knobs calibrated. Test mode, I/O CHECK, CALIBRATION, turn both knobs, SAVE AND EXIT.
+
+Avoid F2, F8 to F12 as game keys, the spice2x overlay uses them.
+
+| File | Purpose |
+|---|---|
+| `launch.sh`, `config.sh` | start the game, open the spice2x settings |
+| `make-patches.py` | English menus and frozen timer |
+| `tweak-asphyxia.py` | all unlocks at once, BLASTER always available |
+
+## Problems and fixes
+
+### Knobs do nothing in menus
+The game needs **60 fps**. At 175 Hz the knobs worked in test mode, but not in any menu. `launch.sh` limits gamescope
+to 60. `DXVK_FRAME_RATE` had no effect here. F12 shows the frame rate. Without gamescope there is no limit, set your
+monitor to 60 Hz then.
+
+### Slight crackle during songs
+`launch.sh` uses `PULSE_LATENCY_MSEC=40`, not the 80 from VIVID WAVE. That value belongs to 44.1 kHz; EXCEED GEAR
+ends up at 48 kHz here, where 40 gives exactly 480 samples per block.
+
+Compared with the original track, the playback position jumped 7.2 times per second with 80 and 3.3 times with 40 (one
+song, one run each). By ear the crackle was barely noticeable or gone. The jumps are not completely gone, and the
+exact cause is not proven.
+
+### Game does not start (nvcuda / nvcuvid)
+`soundvoltex.dll` needs `nvcuda.dll` and `nvcuvid.dll`, which Wine does not have. Copy the two stub files from
+`stubs/64` of the official spice2x download into `contents/`.
+
+### No sound, log full of `EXPECT FAILED`
+Wine rejects the audio format the game asks for. The game then converts to 48 kHz itself, which Wine's
+`resampledmo.dll` cannot do. Copy the 64-bit `resampledmo.dll` **from your own Windows installation** into
+`prefix/drive_c/windows/system32/`, keep the Wine one as `resampledmo.dll.wine`, and set it to `native,builtin` in `winecfg`.
+
+### English menus and no time limit
+The game ships English graphics and texts, but only shows them in its Asian region. It also has a select timer.
+
+```bash
+python3 make-patches.py --dry-run   # only show what would be switched on
+python3 make-patches.py
+```
+
+Close the game first. The script finds the right places in your own `soundvoltex.dll` and takes "Freeze Timer" from your
+own `spice64.exe`. spice2x then applies both in memory on every start. No game file is changed, and the region stays the same.
+Song titles, artists and a few menus remain Japanese. In the game F10 shows and toggles the patches. To undo it, delete
+`contents/patches.json` and `spicetools_patch_manager.json` in the prefix (`AppData/Roaming`).
+
+### Card login and scores
+Login needs a server. This uses [Asphyxia CORE](https://asphyxia-core.github.io/) with its SOUND VOLTEX plugin:
+
+1. Put the Linux build into `server/`, so that `server/asphyxia-core` and `server/plugins/` exist.
+2. Write a 16-digit card number starting with `E004` into `card.txt` and a 4-digit PIN into `pin.txt`.
+3. Start the game and register the card once. Use `SDVX_NOAUTOCARD=1 ./launch.sh` if the automatic input gets in the way.
+
+`launch.sh` starts the server on 127.0.0.1 only, inserts the card, types the PIN and stops the server afterwards. Without
+`server/` the game runs offline and without cards. Scores are in `server/savedata/`, back that up.
+
+### Songs or modes are locked
+- In `server/config.ini`, section `[sdvx@asphyxia]`: `unlock_all_songs`, `unlock_all_navigators`,
+  `unlock_all_appeal_cards` to `true`. At the top: `enable_paseli=true`.
+- `python3 tweak-asphyxia.py server/plugins/sdvx@asphyxia`: otherwise unlocking the appeal cards cancels the navigators.
+  It also keeps the BLASTER energy full.
+- **Turn Free Play off** (test mode, COIN OPTIONS). With Free Play the game blocks PREMIUM TIME and BLASTER. Pay with the
+  virtual PASELI of your own server.
+- A "no entry" sign on high levels: LIGHT START has a level limit. Choose STANDARD START or PREMIUM TIME.
+
+### SVSE 5 controller
+Same as for VIVID WAVE, see [there](../README.md#svse-5-controller). Start with `SDVX_KNOBS=1 ./launch.sh`.
+
+## Not tested
+- Registering a new card inside the game after the 60 fps fix (before it, the menu took no input).
+- Other game versions, Valkyrie cabinets (they expect 120 Hz), other controllers.
+
+## License
+MIT, see [`LICENSE`](../LICENSE).

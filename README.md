@@ -2,6 +2,8 @@
 
 By GonzoMod.
 
+**Looking for EXCEED GEAR?** It has its own folder: [`exceed-gear/`](exceed-gear/README.md).
+
 Scripts and notes that got VIVID WAVE (China build) running cleanly on Linux: clean audio,
 landscape fullscreen, working Alt-Tab, SVSE 5 knobs.
 
