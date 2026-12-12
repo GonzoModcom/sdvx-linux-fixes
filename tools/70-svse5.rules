@@ -1,0 +1,3 @@
+# SVSE 5 controller (shows up as "HORI CO.,LTD. keyb"): access for the logged-in user
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="1d79", ATTRS{idProduct}=="0100", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1d79", ATTRS{idProduct}=="0100", TAG+="uaccess"
