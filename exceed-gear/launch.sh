@@ -3,7 +3,9 @@
 #
 #   SDVX_DIR           folder holding contents/ and prefix/ (default: folder of this script)
 #   SDVX_RES           WIDTHxHEIGHT (default: primary monitor)
-#   SDVX_HZ            frame rate (default: 60, the game needs exactly that)
+#   SDVX_VALKYRIE=1    Valkyrie mode: 120 fps and the touch menu (set your monitor to 120 Hz first)
+#   SDVX_SUBPOS        where the touch menu goes in Valkyrie mode (default: bottomright)
+#   SDVX_HZ            frame rate (default: 60, Valkyrie mode 120; the game needs exactly that)
 #   SDVX_WINDOW=1      windowed mode, without the frame limit
 #   SDVX_NOGAMESCOPE=1 plain exclusive fullscreen, without the frame limit (Alt-Tab will not work)
 #   SDVX_KNOBS=1       start tools/knob-bridge.py (SVSE 5 controller, USB 1d79:0100)
@@ -32,7 +34,8 @@ MODE="$(xrandr --current 2>/dev/null | awk '
     /\*/ && (p || !m) { m = $1; if (p) exit }
     END { print m }')"
 RES="${SDVX_RES:-${MODE:-1920x1080}}"
-HZ="${SDVX_HZ:-60}"   # above that the knobs do nothing in menus; DXVK_FRAME_RATE had no effect
+[ -z "$SDVX_VALKYRIE" ] || SDVX_HZ="${SDVX_HZ:-120}"
+HZ="${SDVX_HZ:-60}"   # normal mode: above that the knobs do nothing in menus; DXVK_FRAME_RATE had no effect
 W="${RES%x*}"; H="${RES#*x}"
 
 CFG=; case " $* " in *" -cfg "*) CFG=1; SDVX_NOGAMESCOPE=1 ;; esac
@@ -63,6 +66,22 @@ if [ -f "$SDVX_DIR/card.txt" ]; then
 fi
 if [ -n "$SDVX_WINDOW" ]; then ARGS+=(-w); else ARGS+=(-sdvxlandscape -forceres "$W,$H"); fi
 
+if [ -n "$SDVX_VALKYRIE" ]; then
+    # Same game data, only <spec> is G instead of F. The copies live in valkyrie/, the normal mode stays as it is.
+    V="$SDVX_DIR/valkyrie"; mkdir -p "$V"
+    LC_ALL=C sed -E 's#(<spec\b[^>]*>[[:space:]]*)F#\1G#' "$SDVX_DIR/contents/prop/ea3-config.xml" > "$V/ea3-config.xml"
+    LC_ALL=C grep -qE '<spec\b[^>]*>[[:space:]]*[GH]' "$V/ea3-config.xml" ||
+        { echo "Cannot switch contents/prop/ea3-config.xml to Valkyrie (no <spec> F found)" >&2; exit 1; }
+    ARGS+=(-e "Z:$V/ea3-config.xml" -autosubscreen -sdvxsubpos "${SDVX_SUBPOS:-bottomright}")
+    # Start with the patches of the normal mode. Delete the copy to take them over again.
+    if [ ! -f "$V/spicetools_patch_manager.json" ]; then
+        for f in "$WINEPREFIX"/drive_c/users/*/AppData/Roaming/{spice2x/,}spicetools_patch_manager.json; do
+            [ -f "$f" ] && sed -E 's/(KFC:[A-Z]:)F:/\1G:/g' "$f" > "$V/spicetools_patch_manager.json" && break
+        done
+    fi
+    [ ! -f "$V/spicetools_patch_manager.json" ] || ARGS+=(-patchcfgpath "Z:$V/spicetools_patch_manager.json")
+fi
+
 if [ -n "$SDVX_KNOBS" ]; then
     python3 -u "$TOOLS/knob-bridge.py" > "$SDVX_DIR/knob-bridge.log" 2>&1 9>&- &
     BRIDGE=$!
@@ -72,8 +91,10 @@ fi
 cd "$SDVX_DIR/contents" || exit 1
 if [ -z "$SDVX_WINDOW$SDVX_NOGAMESCOPE" ] && command -v gamescope >/dev/null; then
     # Wine detaches the game from this command, so the inner shell waits; otherwise gamescope closes at once
+    # Valkyrie mode opens an empty second window on top of the game, hide-subscreen.py removes it
+    export SDVX_VALKYRIE TOOLS
     gamescope -W "$W" -H "$H" -w "$W" -h "$H" -r "$HZ" -f -- \
-        bash -c 'wine spice64.exe "$@"; sleep 2; wineserver -w' sdvx "${ARGS[@]}" "$@" 9>&-
+        bash -c '[ -z "$SDVX_VALKYRIE" ] || python3 "$TOOLS/hide-subscreen.py" 120 & wine spice64.exe "$@"; sleep 2; wineserver -w' sdvx "${ARGS[@]}" "$@" 9>&-
 else
     wine spice64.exe "${ARGS[@]}" "$@" 9>&-
 fi

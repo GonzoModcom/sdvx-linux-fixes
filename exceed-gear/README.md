@@ -25,13 +25,34 @@ Avoid F2, F8 to F12 as game keys, the spice2x overlay uses them.
 | File | Purpose |
 |---|---|
 | `launch.sh`, `config.sh` | start the game, open the spice2x settings |
+| `../tools/hide-subscreen.py` | hides an empty window in Valkyrie mode |
 | `make-patches.py` | English menus and dialogs, frozen timer and crackle fix |
 | `tweak-asphyxia.py` | all unlocks at once, BLASTER always available |
+
+## Valkyrie mode (120 fps)
+
+The normal game data also contains the Valkyrie mode. Set your monitor to 120 Hz, then:
+
+```bash
+SDVX_VALKYRIE=1 ./launch.sh
+```
+
+- Runs at 120 fps and adds the touch menu (lane speed, timing, line colors, "VALKYRIE EFFECT"). It is shown as an overlay at the
+  bottom right, next to the game on a wide monitor. It reacts to mouse clicks. Page Up shows and hides it.
+- `launch.sh` makes a copy of your `ea3-config.xml` with `<spec>` `G` instead of `F`, and a copy of your patch settings, in
+  `valkyrie/`. No game file is changed. Run `make-patches.py` before the first start, or delete
+  `valkyrie/spicetools_patch_manager.json` afterwards so that it is copied again.
+- Without a second monitor the game still opens an empty white window on top. `tools/hide-subscreen.py` hides it
+  (needs `python3-xlib`).
+- Card, scores and controls are shared with the normal mode.
+- Without `SDVX_VALKYRIE` the game starts as before with 60 fps.
+
+Not tested: a real second monitor or touchscreen, spec `H`, and whether the crackle fix works as well at 120 fps (not measured).
 
 ## Problems and fixes
 
 ### Knobs do nothing in menus
-The game needs **60 fps**. At 175 Hz the knobs worked in test mode, but not in any menu. `launch.sh` limits gamescope
+The game needs **60 fps** (in [Valkyrie mode](#valkyrie-mode-120-fps) 120). At 175 Hz the knobs worked in test mode, but not in any menu. `launch.sh` limits gamescope
 to 60. `DXVK_FRAME_RATE` had no effect here. F12 shows the frame rate. Without gamescope there is no limit, set your
 monitor to 60 Hz then.
 
@@ -129,7 +150,7 @@ Same as for VIVID WAVE, see [there](../README.md#svse-5-controller). Start with 
 
 ## Not tested
 - Registering a new card inside the game after the 60 fps fix (before it, the menu took no input).
-- Other game versions, Valkyrie cabinets (they expect 120 Hz), other controllers.
+- Other game versions, a real Valkyrie cabinet, other controllers.
 
 ## License
 MIT, see [`LICENSE`](../LICENSE).

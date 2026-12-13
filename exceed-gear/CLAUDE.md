@@ -6,7 +6,7 @@ they change no existing file: the two spice2x stubs and `patches.json`.
 
 ## Order
 1. Prefix and Windows DLLs, stubs, `resampledmo.dll`. Check `contents/log.txt` after each start.
-2. Frame rate: F12 must show 60 before you judge knobs, menus or audio.
+2. Frame rate: F12 must show 60 (with `SDVX_VALKYRIE=1`: 120) before you judge knobs, menus or audio.
 3. Knob calibration in test mode, then bindings.
 4. Server and card, then unlocks, then `make-patches.py`.
 

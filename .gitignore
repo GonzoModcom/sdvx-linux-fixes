@@ -22,3 +22,4 @@ patches.json
 spicetools*.json
 *.orig
 *.bak
+valkyrie/
