@@ -48,7 +48,18 @@ With shared-mode audio (`-wasapishared`) the block size follows `PULSE_LATENCY_M
 | **80** | **882 (exact)** | **no crackle, no dropouts in 5 minutes** |
 
 `launch.sh` uses 80. It adds some audio delay, so check your in-game timing afterwards.
-`tools/measure-crackle.py` measures both faults. Exclusive mode did not work under Wine here.
+Exclusive mode did not work under Wine here.
+
+`tools/measure-crackle.py` measures both faults. It takes the sample rate from the recording (44100 or 48000 Hz, stereo,
+s16). Use the `node.latency` of the running game as block size:
+
+```bash
+pactl list sink-inputs                              # SpiceTools: object.serial and node.latency
+timeout 60 pw-record --target SERIAL --rate 44100 --channels 2 --format s16 rec.wav
+python3 tools/measure-crackle.py rec.wav 882        # VIVID WAVE, node.latency 882/44100
+```
+
+For EXCEED GEAR with `node.latency` 480/48000, record with `--rate 48000` and test block 480.
 
 ### The game never comes back after Alt-Tab
 Exclusive fullscreen gets minimized and stays that way. `launch.sh` runs the game inside gamescope instead.
