@@ -25,7 +25,7 @@ Avoid F2, F8 to F12 as game keys, the spice2x overlay uses them.
 | File | Purpose |
 |---|---|
 | `launch.sh`, `config.sh` | start the game, open the spice2x settings |
-| `make-patches.py` | English menus, frozen timer and crackle fix |
+| `make-patches.py` | English menus and dialogs, frozen timer and crackle fix |
 | `tweak-asphyxia.py` | all unlocks at once, BLASTER always available |
 
 ## Problems and fixes
@@ -90,7 +90,15 @@ python3 make-patches.py
 
 Close the game first. The script finds the right places in your own `soundvoltex.dll` and takes "Freeze Timer" from your
 own `spice64.exe`. spice2x then applies them in memory on every start. No game file is changed, and the region stays the same.
-Song titles, artists and a few menus remain Japanese. In the game F10 shows and toggles the patches. To undo it, delete
+
+A few windows only exist in Japanese: PASELI, PIN entry, maintenance notices. The script translates these as well
+("English dialogs"). It finds them by checksum, so neither the original texts nor addresses are in this repo. If your version has
+other texts, they simply stay Japanese. Seen in the game: the PASELI windows. The PIN error, maintenance, tax and
+version notices are translated but were not triggered.
+
+Song titles, artists, a few menus and the pictures in some level 1 lesson songs remain Japanese.
+
+In the game F10 shows and toggles the patches. To undo it, delete
 `contents/patches.json` and `spicetools_patch_manager.json` in the prefix (`AppData/Roaming`).
 
 ### Card login and scores
@@ -102,6 +110,10 @@ Login needs a server. This uses [Asphyxia CORE](https://asphyxia-core.github.io/
 
 `launch.sh` starts the server on 127.0.0.1 only, inserts the card, types the PIN and stops the server afterwards. Without
 `server/` the game runs offline and without cards. Scores are in `server/savedata/`, back that up.
+
+### Asphyxia window after every login
+The server shows an information window after the login. To turn it off, set `use_information=false` in
+`server/config.ini`, section `[sdvx@asphyxia]`, while the game and the server are closed.
 
 ### Songs or modes are locked
 - In `server/config.ini`, section `[sdvx@asphyxia]`: `unlock_all_songs`, `unlock_all_navigators`,

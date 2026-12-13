@@ -14,6 +14,9 @@ An existing file is only replaced with --force, the old one is then kept as *.ba
 English: the game ships English graphics and texts but picks the language from its region. The patch answers
 "English" in the two places that choose graphics and texts. The region itself stays as it is.
 
+Dialogs: a few windows (PASELI, PIN, maintenance) only exist in Japanese. The patch overwrites these texts in memory.
+They are found by checksum, so this file does not contain the original texts.
+
 Crackle: the game sets the music hard to its song clock when they are more than 12 ms apart. The patch makes it 25 ms.
 """
 import hashlib
@@ -25,8 +28,53 @@ import sys
 from pathlib import Path
 
 ENGLISH = "English (graphics + text)"
+DIALOG = "English dialogs (PASELI, PIN)"
 RESYNC = "Music Resync Limit 25 ms"
-WANTED = {ENGLISH, RESYNC, "Freeze Timer"}
+WANTED = {ENGLISH, DIALOG, RESYNC, "Freeze Timer"}
+# Start of the SHA-256 of a piece of Japanese text (between markup and placeholders) -> English
+DIALOGS = {
+    "68c002766aa0": "Opponent found!",
+    "f77f2fc52077": "Press START to begin",
+    "61bfbd4aaaea": "* NOTICE *",
+    "80ad1d866cce": "While a balance is shown at the bottom,",
+    "4cfc86954ae9": "PASELI can still be used.",
+    "a16530c602a7": "Before you leave, always end the game and",
+    "67dd42a316bc": "take your e-amusement pass with you.",
+    "3fd5b71e4d7c": "Press the START button.",
+    "4adf7a53c34e": "Checking PASELI...",
+    "8f8cccb57dab": "PASELI is not available.",
+    "231f12f8782b": "The server is under maintenance.",
+    "6c987326f17b": "Not enough PASELI balance.",
+    "78175d754e6d": "    Cost ",
+    "7032f26360a3": " Balance ",
+    "fb7c1302b8da": "PASELI has been used.",
+    "732c173be5af": "Could not check PASELI.",
+    "97b0a3a3a8e6": "The server is under maintenance.",
+    "baac53b02be0": " \u3010Yes\u3011 <-> \u3000No\u3000",
+    "c17da254062f": " \u3000Yes   <-> \u3000No\u3000",
+    "da9667a9bf5e": "print",
+    "231244728ba3": " \u3000Yes   <-> \u3010No\u3011",
+    "483976905a06": "game",
+    "280e7931d157": "card",
+    "d1371e7fc879": "PASELI use is now above",
+    "f073fa9cb214": ".",
+    "e3780d95edb6": "Menus with extra charges can",
+    "649b9688abc4": "no longer be selected.",
+    "30dd9f5cad7f": "    Continue the ",
+    "89a53b693ef2": "?",
+    "3d014762a033": "   ",
+    "4f1af2bcfe0b": "Select with a knob, confirm with START",
+    "a17212342089": "PASELI payment was cancelled.",
+    "e1f4565cf50b": "Please wait a moment",
+    "3eeb7add99fe": "Please enter your PIN.",
+    "78adf9d257e2": "Wrong PIN!",
+    "103421440a1a": "Please enter it again",
+    "8ddb95d7f276": "PIN accepted",
+    "8195f2d0755a": "Could not check the PIN",
+    "dd05e374dc4e": "The default PASELI (VIRTUAL COIN) settings were updated\nbecause the sales tax rate has changed.\n\nPlease check VIRTUAL COIN in TEST MODE.\n\n* This is shown on the first start and when\n  the server changes the tax rate.\n\n\u3000 \u3000TEST BUTTON = start in TEST MODE",
+    "9e5f8c361722": " \n \nThe price settings were reset by a version update.\n \nPlease check COIN OPTIONS and VIRTUAL COIN in TEST MODE.",
+    "1b5e9cafd2d7": "\n \n\u3000 \u3000TEST BUTTON = TEST MODE",
+}
 
 flags = {a for a in sys.argv[1:] if a.startswith("--")}
 rest = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -80,6 +128,36 @@ def find_resync_limit(dll):
     return hits.pop()
 
 
+def find_dialogs(dll):
+    """Overwrite every text whose Japanese pieces are all in DIALOGS. Markup and placeholders stay as they are."""
+    hits = []
+    for m in re.finditer(rb"[^\0]{4,}", dll):
+        if not re.search(rb"[\x81-\x9f\xe0-\xea]", m[0]):
+            continue
+        try:
+            parts = re.split(r"(\[[^\[\]\u3010\u3011]*\]|%[-\d]*[a-z])", m[0].decode("cp932"))
+        except UnicodeDecodeError:
+            continue
+        for i in range(0, len(parts), 2):
+            key = hashlib.sha256(parts[i].encode("cp932")).hexdigest()[:12]
+            parts[i] = DIALOGS.get(key, parts[i])
+        text = "".join(parts)
+        new = text.encode("cp932")
+        if new == m[0] or re.search("[\u3041-\u3093\u30a1-\u30f6\u4e00-\u9fa0]", text):
+            continue
+        room = m.end()
+        while room < len(dll) and dll[room] == 0:
+            room += 1
+        size = max(len(m[0]), len(new))
+        if m.start() + size < room:     # keep the closing zero
+            hits.append((len(parts) > 1, m.start(), size, new.ljust(size, b"\0")))
+    # a single word without markup only counts next to a real dialog
+    dialogs = [o for markup, o, _, _ in hits if markup]
+    return [{"dllName": "soundvoltex.dll", "dataOffset": o, "dataDisabled": dll[o:o + size].hex().upper(),
+             "dataEnabled": new.hex().upper()}
+            for markup, o, size, new in hits if markup or any(abs(o - d) < 4096 for d in dialogs)]
+
+
 def spice_patches(datecode):
     """Patches that spice2x itself brings for this exact version (a patches.json hides the built-in list)."""
     exe = (contents / "spice64.exe").read_bytes()
@@ -130,6 +208,13 @@ patches.append({
     "description": "Uses the English graphics and texts that ship with the game",
     "patches": [{"dllName": "soundvoltex.dll", "dataOffset": o, "dataDisabled": dll[o:o + 5].hex().upper(),
                  "dataEnabled": "B802000000"} for o in find_calls(dll)]})   # mov eax, 2
+dialogs = find_dialogs(dll)
+if dialogs:
+    patches.append({
+        "gameCode": "KFC", "dateCode": int(ext), "name": DIALOG, "type": "memory",
+        "description": "Translates the dialogs that only exist in Japanese", "patches": dialogs})
+else:
+    print("No known Japanese dialogs found in this version, they stay as they are.")
 limit = find_resync_limit(dll)
 patches.append({
     "gameCode": "KFC", "dateCode": int(ext), "name": RESYNC, "type": "memory",
