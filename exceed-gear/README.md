@@ -52,7 +52,13 @@ of 46 ms is shifted by about 13 ms. Position changes per second:
 
 - The same setting can be almost perfect in one run and bad in the next. Never judge a value by a single run.
 - Ruled out: clock drift, a wrong sample rate, the conversion from 44.1 to 48 kHz, and effect notes.
-- Most jumps line up with the 60 fps frame grid. The cause is not known.
+- Cause: the game does it itself. It compares the music position with its own song clock. If they are more than 12 ms apart,
+  it sets the music hard to the clock, rounded down to a whole millisecond. The position only advances in blocks of 512
+  samples (11.6 ms), so normal jitter is enough to cross that limit. This check is in `soundvoltex.dll`.
+- The recordings fit: 93 % of the jumps are 12 ms or more, they start on the 512-sample grid, and most of them land on a
+  whole millisecond.
+- How bad a run gets probably depends on how audio blocks and frames line up at song start. That part is not proven.
+- Not tested yet: a higher limit as an in-memory patch.
 - `measure-crackle.py` says "clean" for all of them. It only finds clicks at a fixed block size and silent gaps.
 
 ### Game does not start (nvcuda / nvcuvid)
