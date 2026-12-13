@@ -13,6 +13,8 @@ they change no existing file: the two spice2x stubs and `patches.json`.
 ## Traps that cost us time
 - Knobs that work in test mode but not in menus: it is the frame rate, not the bindings.
 - Do not copy `PULSE_LATENCY_MSEC` between the games. Look at `node.latency` of the SpiceTools stream first.
+- `measure-crackle.py` said "clean" while the user heard crackle at 80. It does not see jumps in the playback position.
+- The jumps vary a lot between runs with the same setting. Repeat every measurement before drawing a conclusion.
 - Chart effects also change the audio. A difference to the original track is not automatically a fault.
 - Any `patches.json` hides the list built into spice2x, so it has to contain the built-in patches as well.
 - Never print or commit `card.txt`, `pin.txt` or `server/savedata/`.

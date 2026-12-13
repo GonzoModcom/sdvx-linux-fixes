@@ -35,13 +35,25 @@ The game needs **60 fps**. At 175 Hz the knobs worked in test mode, but not in a
 to 60. `DXVK_FRAME_RATE` had no effect here. F12 shows the frame rate. Without gamescope there is no limit, set your
 monitor to 60 Hz then.
 
-### Slight crackle during songs
-`launch.sh` uses `PULSE_LATENCY_MSEC=40`, not the 80 from VIVID WAVE. That value belongs to 44.1 kHz; EXCEED GEAR
-ends up at 48 kHz here, where 40 gives exactly 480 samples per block.
+### Slight crackle during songs (not solved)
+`launch.sh` uses `PULSE_LATENCY_MSEC=40` (`node.latency` 480/48000), not the 80 from VIVID WAVE. With 80 the crackle was
+audible. With 40 it was sometimes inaudible, sometimes still there in quiet parts with lasers.
 
-Compared with the original track, the playback position jumped 7.2 times per second with 80 and 3.3 times with 40 (one
-song, one run each). By ear the crackle was barely noticeable or gone. The jumps are not completely gone, and the
-exact cause is not proven.
+What was measured, always in the same song: the playback position jumps compared with the original track. Usually a piece
+of 46 ms is shifted by about 13 ms. Position changes per second:
+
+| Setting | per run |
+|---|---|
+| 48 kHz, 80 | 6.9 |
+| 48 kHz, 40 | 2.4, 2.5, 2.8, **0.1** |
+| 48 kHz, 30 | 1.3, 2.0 |
+| 48 kHz, 20 | 2.5, 0.3 |
+| 44.1 kHz output, 80 | 5.5 |
+
+- The same setting can be almost perfect in one run and bad in the next. Never judge a value by a single run.
+- Ruled out: clock drift, a wrong sample rate, the conversion from 44.1 to 48 kHz, and effect notes.
+- Most jumps line up with the 60 fps frame grid. The cause is not known.
+- `measure-crackle.py` says "clean" for all of them. It only finds clicks at a fixed block size and silent gaps.
 
 ### Game does not start (nvcuda / nvcuvid)
 `soundvoltex.dll` needs `nvcuda.dll` and `nvcuvid.dll`, which Wine does not have. Copy the two stub files from

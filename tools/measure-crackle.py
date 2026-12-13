@@ -13,6 +13,9 @@ The script takes the rate from the file, 44100 and 48000 Hz work.
 Real crackle measured 4.5 and up. Rhythmic music alone reached 1.6: if unsure, record the same music
 with another buffer size and test the SAME block size again. If the value stays, it is the music.
 
+"clean" is no proof of clean sound: clicks at irregular times, such as small jumps in the playback
+position, are not found. Let someone listen as well.
+
 Always test the real block size. Testing a fixed 10 ms grid misses clicks at any other size.
 """
 import sys
