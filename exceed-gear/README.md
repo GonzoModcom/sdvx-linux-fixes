@@ -25,7 +25,7 @@ Avoid F2, F8 to F12 as game keys, the spice2x overlay uses them.
 | File | Purpose |
 |---|---|
 | `launch.sh`, `config.sh` | start the game, open the spice2x settings |
-| `make-patches.py` | English menus and frozen timer |
+| `make-patches.py` | English menus, frozen timer and crackle fix |
 | `tweak-asphyxia.py` | all unlocks at once, BLASTER always available |
 
 ## Problems and fixes
@@ -35,7 +35,18 @@ The game needs **60 fps**. At 175 Hz the knobs worked in test mode, but not in a
 to 60. `DXVK_FRAME_RATE` had no effect here. F12 shows the frame rate. Without gamescope there is no limit, set your
 monitor to 60 Hz then.
 
-### Slight crackle during songs (not solved)
+### Slight crackle during songs
+Fix: run `make-patches.py` (see [below](#english-menus-and-no-time-limit)). It raises a limit in the game from 12 to 25 ms.
+
+| Same song, `PULSE_LATENCY_MSEC=40` | jumps |
+|---|---|
+| without the patch | 188 in 72 s |
+| with the patch, 5 runs of 44 s | 0, 4, 0, 2, 0 |
+
+By ear it was clean as well. The price: music and notes may be up to 25 ms apart before the game corrects it.
+
+What was found before the patch:
+
 `launch.sh` uses `PULSE_LATENCY_MSEC=40` (`node.latency` 480/48000), not the 80 from VIVID WAVE. With 80 the crackle was
 audible. With 40 it was sometimes inaudible, sometimes still there in quiet parts with lasers.
 
@@ -58,7 +69,6 @@ of 46 ms is shifted by about 13 ms. Position changes per second:
 - The recordings fit: 93 % of the jumps are 12 ms or more, they start on the 512-sample grid, and most of them land on a
   whole millisecond.
 - How bad a run gets probably depends on how audio blocks and frames line up at song start. That part is not proven.
-- Not tested yet: a higher limit as an in-memory patch.
 - `measure-crackle.py` says "clean" for all of them. It only finds clicks at a fixed block size and silent gaps.
 
 ### Game does not start (nvcuda / nvcuvid)
@@ -79,7 +89,7 @@ python3 make-patches.py
 ```
 
 Close the game first. The script finds the right places in your own `soundvoltex.dll` and takes "Freeze Timer" from your
-own `spice64.exe`. spice2x then applies both in memory on every start. No game file is changed, and the region stays the same.
+own `spice64.exe`. spice2x then applies them in memory on every start. No game file is changed, and the region stays the same.
 Song titles, artists and a few menus remain Japanese. In the game F10 shows and toggles the patches. To undo it, delete
 `contents/patches.json` and `spicetools_patch_manager.json` in the prefix (`AppData/Roaming`).
 
