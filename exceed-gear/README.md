@@ -114,8 +114,8 @@ own `spice64.exe`. spice2x then applies them in memory on every start. No game f
 
 A few texts only exist in Japanese: PASELI, PIN entry, maintenance notices, the goodbye lines at game over. The script translates these as well
 ("English dialogs"). It finds them by checksum, so neither the original texts nor addresses are in this repo. If your version has
-other texts, they simply stay Japanese. Seen in the game: the PASELI windows. The PIN error, maintenance, tax and
-version notices and the goodbye lines are translated but were not seen yet.
+other texts, they simply stay Japanese. Seen in the game: the PASELI windows and the goodbye lines. The PIN error,
+maintenance, tax and version notices are translated but were not seen yet.
 
 Song titles, artists, a few menus and the pictures in some level 1 lesson songs remain Japanese.
 
