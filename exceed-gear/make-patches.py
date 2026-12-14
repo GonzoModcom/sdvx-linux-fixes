@@ -33,6 +33,12 @@ RESYNC = "Music Resync Limit 25 ms"
 WANTED = {ENGLISH, DIALOG, RESYNC, "Freeze Timer"}
 # Start of the SHA-256 of a piece of Japanese text (between markup and placeholders) -> English
 DIALOGS = {
+    "a578bb602433": "Thank you very much!",
+    "28c6221870f7": "Did you have fun playing?",
+    "d6ce755f6f40": "You had better look forward",
+    "72e71cebef72": "to the next updates!",
+    "df4f1a323921": "Nice playing!",
+    "31604ac6dd4b": "Don't forget your stuff!",
     "68c002766aa0": "Opponent found!",
     "f77f2fc52077": "Press START to begin",
     "61bfbd4aaaea": "* NOTICE *",

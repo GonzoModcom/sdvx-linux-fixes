@@ -112,10 +112,10 @@ python3 make-patches.py
 Close the game first. The script finds the right places in your own `soundvoltex.dll` and takes "Freeze Timer" from your
 own `spice64.exe`. spice2x then applies them in memory on every start. No game file is changed, and the region stays the same.
 
-A few windows only exist in Japanese: PASELI, PIN entry, maintenance notices. The script translates these as well
+A few texts only exist in Japanese: PASELI, PIN entry, maintenance notices, the goodbye lines at game over. The script translates these as well
 ("English dialogs"). It finds them by checksum, so neither the original texts nor addresses are in this repo. If your version has
 other texts, they simply stay Japanese. Seen in the game: the PASELI windows. The PIN error, maintenance, tax and
-version notices are translated but were not triggered.
+version notices and the goodbye lines are translated but were not seen yet.
 
 Song titles, artists, a few menus and the pictures in some level 1 lesson songs remain Japanese.
 
@@ -132,9 +132,12 @@ Login needs a server. This uses [Asphyxia CORE](https://asphyxia-core.github.io/
 `launch.sh` starts the server on 127.0.0.1 only, inserts the card, types the PIN and stops the server afterwards. Without
 `server/` the game runs offline and without cards. Scores are in `server/savedata/`, back that up.
 
-### Asphyxia window after every login
+### Asphyxia messages after login and at game over
 The server shows an information window after the login. To turn it off, set `use_information=false` in
 `server/config.ini`, section `[sdvx@asphyxia]`, while the game and the server are closed.
+
+`use_asphyxia_gameover=false` does the same for the "Thank You For Using Asphyxia CORE" screen at the end. The game then shows its
+own goodbye, which `make-patches.py` translates.
 
 ### Songs or modes are locked
 - In `server/config.ini`, section `[sdvx@asphyxia]`: `unlock_all_songs`, `unlock_all_navigators`,
